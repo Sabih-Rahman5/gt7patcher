@@ -1131,6 +1131,7 @@ static int initialize(void)
     {
         if (!lstat(legacy_dirs[1], &info) && S_ISDIR(info.st_mode))
         {
+            unlink("/data/gt7p/patches/xml_prospero/PPSA01316.xml");
             unlink("/data/gt7p/patches/xml_prospero/PPSA01317.xml");
             rmdir(legacy_dirs[1]);
         }

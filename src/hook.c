@@ -1,7 +1,7 @@
-/* SPDX-License-Identifier: GPL-3.0-only
- * Position-independent ShellCore bridge. No imports or relocations at runtime.
- * Only PPSA01317 launch events reach GT7Patcher's loopback patch service.
- */
+// SPDX-License-Identifier: GPL-3.0-only
+// Position-independent ShellCore bridge. No imports or relocations at runtime.
+// Only GT7 PPSA01316/PPSA01317 launch events reach GT7Patcher's loopback patch service.
+
 #include <stdint.h>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -39,7 +39,7 @@ static int patch_process(void *c, int final_attempt)
     if (!c || imports.appinfo(*(int *)c, &info))
         return 0;
     const char *id = info.title_id;
-    if (id[0] != 'P' || id[1] != 'P' || id[2] != 'S' || id[3] != 'A' || id[4] != '0' || id[5] != '1' || id[6] != '3' || id[7] != '1' || id[8] != '7' || id[9])
+    if (id[0] != 'P' || id[1] != 'P' || id[2] != 'S' || id[3] != 'A' || id[4] != '0' || id[5] != '1' || id[6] != '3' || id[7] != '1' || (id[8] != '6' && id[8] != '7') || id[9])
         return 0;
     int fd = imports.socket(AF_INET, SOCK_STREAM, 0);
     if (fd < 0)

@@ -38,6 +38,18 @@
 #include <unistd.h>
 #include <errno.h>
 #include <dlfcn.h>
+
+#define GT7_TITLE_ID_EU "PPSA01316"
+#define GT7_TITLE_ID_US "PPSA01317"
+#define GT7_LAUNCH_TITLE_ID GT7_TITLE_ID_EU
+
+static int is_gt7_title(const char *title_id)
+{
+    return title_id &&
+           (!strcmp(title_id, GT7_TITLE_ID_EU) ||
+            !strcmp(title_id, GT7_TITLE_ID_US));
+}
+
 typedef struct
 {
     uint32_t app_id;
@@ -384,7 +396,7 @@ static int credits_game(pid_t *pid, uintptr_t *base)
             snprintf(diag, sizeof(diag), "pid=%d gai=%d title=%.9s pvs=%d ver=%.9s mm=%d base=%#lx size=%#lx",
                      (int)k->ki_pid, gai, gai ? "?" : app.title_id, pvs, pvs ? "?" : version, mm,
                      mm ? 0UL : (unsigned long)game.mapbase, mm ? 0UL : (unsigned long)game.mapsize);
-            if (!gai && !strcmp(app.title_id, "PPSA01317") && !pvs && !strcmp(version, "01.710.000") &&
+            if (!gai && is_gt7_title(app.title_id) && !pvs && !strcmp(version, "01.710.000") &&
                 !mm && game.mapbase && game.mapsize > 0x066e9650)
             {
                 *pid = k->ki_pid;
@@ -3912,7 +3924,7 @@ static int apply_gt7(pid_t pid, int final_attempt)
     AppInfo app = {0};
     char version[32] = {0};
     Module game;
-    if (sceKernelGetAppInfo(pid, &app) || strcmp(app.title_id, "PPSA01317"))
+    if (sceKernelGetAppInfo(pid, &app) || !is_gt7_title(app.title_id))
     {
         atomic_store(&launch_stage, LAUNCH_NOT_GT7);
         return 0;
@@ -4136,11 +4148,89 @@ int gt7_engine_stop(void)
      * be returning through it. The restored pointer prevents new calls. */
     return 0;
 }
+
+static int gt7_installation_present(const char *title_id)
+{
+    char path[256];
+    struct stat st;
+    int n;
+
+    // Internal installation: check actual application files.
+    const char *internal_files[] = {
+        "eboot.bin",
+        "sce_sys/param.json",
+        "sce_sys/param.sfo"
+    };
+
+    for (size_t i = 0; i < sizeof(internal_files) / sizeof(internal_files[0]); i++) {
+        n = snprintf(path, sizeof(path), "/user/app/%s/%s", title_id, internal_files[i]);
+        if (n >= 0 && (size_t)n < sizeof(path) && access(path, F_OK) == 0)
+            return 1;
+    }
+    const char *roots[] = {
+        "/mnt/ext0/user/app",
+        "/mnt/ext1/user/app"
+    };
+
+    for (size_t i = 0; i < sizeof(roots) / sizeof(roots[0]); i++)
+    {
+        n = snprintf(path, sizeof(path), "%s/%s", roots[i], title_id);
+        if (n < 0 || (size_t)n >= sizeof(path))
+            continue;
+
+        if (stat(path, &st) == 0 && S_ISDIR(st.st_mode))
+        {
+            const char *files[] = {
+                "app.pkg",
+                "eboot.bin",
+                "sce_sys/param.json",
+                "sce_sys/param.sfo"
+            };
+
+            for (size_t j = 0; j < sizeof(files) / sizeof(files[0]); j++)
+            {
+                n = snprintf(path, sizeof(path), "%s/%s/%s",
+                             roots[i], title_id, files[j]);
+
+                if (n >= 0 && (size_t)n < sizeof(path) &&
+                    access(path, F_OK) == 0)
+                    return 1;
+            }
+        }
+    }
+
+    /* Active system application mount. */
+    n = snprintf(path, sizeof(path),
+                 "/system_ex/app/%s/eboot.bin", title_id);
+
+    return n >= 0 && (size_t)n < sizeof(path) &&
+           access(path, F_OK) == 0;
+}
+
+static const char *installed_gt7_title_id(void)
+{
+    if (gt7_installation_present(GT7_TITLE_ID_EU))
+        return GT7_TITLE_ID_EU;
+
+    if (gt7_installation_present(GT7_TITLE_ID_US))
+        return GT7_TITLE_ID_US;
+
+    return NULL;
+}
+
 int gt7_launch_game(void)
 {
+    const char *title_id = installed_gt7_title_id();
+    if (!title_id)
+    {
+        engine_log("Launch: no supported GT7 installation found");
+        notify("GT7: neither EU (PPSA01316) nor US (PPSA01317) version is installed.");
+        return -ENOENT;
+    }
     uint32_t user = 0xffffffffU;
     const char *argv[] = {NULL};
     Gt7LaunchContext context = {0};
+
     if (!user_service_ready)
     {
         int result = sceUserServiceInitialize(NULL);
@@ -4148,13 +4238,15 @@ int gt7_launch_game(void)
             return result;
         user_service_ready = 1;
     }
-    if (!sceUserServiceGetForegroundUser(&user) && user != 0xffffffffU && (int32_t)user != -1)
+
+    if (!sceUserServiceGetForegroundUser(&user) &&
+        user != 0xffffffffU && (int32_t)user != -1)
     {
         context.structsize = sizeof(context);
         context.user_id = user;
-        return sceSystemServiceLaunchApp("PPSA01317", argv, &context);
+        return sceSystemServiceLaunchApp(title_id, argv, &context);
     }
-    return sceSystemServiceLaunchApp("PPSA01317", argv, NULL);
+    return sceSystemServiceLaunchApp(title_id, argv, NULL);
 }
 /* ShadowMountPlus may already own AppInstallAll. Its bridge deliberately
  * exposes one-shot title/base-directory immediates. Reuse it only after

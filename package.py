@@ -42,7 +42,7 @@ if VERSION.encode() not in elf_bytes:
 
 manifest = dict(
     version=VERSION,
-    target=dict(title='PPSA01317', app_version='01.710.000', firmware='not checked at runtime'),
+    target=dict(title='PPSA01316', title_ids=['PPSA01316', 'PPSA01317'], app_version='01.710.000', firmware='not checked at runtime'),
     elf=dict(file=elf.name, size=elf.stat().st_size, sha256=hashlib.sha256(elf_bytes).hexdigest()),
     verification=dict(
         ps5_build='passed',
@@ -50,7 +50,7 @@ manifest = dict(
         console_conversion_test='User confirmed the seven converted files plus three unchanged clean-reference files boot without the four optional files; vanilla and GT7Patcher offline play both tested',
         live_settings='Free Camera includes normal, fast, and shared vertical movement controls',
         wheel_offsets='Standalone game-owned runtime image; host axle composition, Cancel, relocation, install publication race, detached-widget lifetime, Standard-only offset fallback and failure checks passed; console test pending',
-        release_payload_console_test='Not deployed or tested on console in this task',
+        release_payload_console_test='EU PPSA01316 tested on firmware 13.60 with a clean EU-only build, dual-region build pending, US PPSA01317 untested',
     ),
     region='display presets only; full internal region conversion is not implemented',
     engine=json.loads((HERE / 'vendor/provenance.json').read_text()),

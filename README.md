@@ -1,4 +1,21 @@
 <!--# <img src="assets/icon0.png" width="64" align="absmiddle"> GT7Patcher-->
+
+### Fork note
+made this fork to specifically to get my EU copy to run on my ps5 pro. so havent tested it on base (should prob work fine)
+i primarily tested it for my EU/AUS PPSA01316 copy and didnt test it on 01317 US version though did try to preserve it.
+tested and ran version 1.710.00 on 13.60 .
+the game launched fine with pssr2 and i got to menu book 2.
+
+issues:
+
+- the game takes a bit longer to get to the world map
+- original save file will not work so need a new game. (expected since the original save file is on sony servers)
+- did not bother to fix the cleaner scripts since i was already using my clean disk install (updated to version 1.710)
+- start gt7 button does not work launch from homescreen. also didnt test any other button
+
+DISCLAIMER: Use at your own risk and keep backups. the patch has not been subject to excessive testing.
+
+
 # GT7Patcher
 
 [![](https://img.shields.io/static/v1?label=Sponsor&message=%E2%9D%A4&logo=GitHub&color=fe8e86&style=for-the-badge)](https://github.com/sponsors/jimnastic89)
@@ -23,7 +40,7 @@ Included patches as of version 0.41:
 
 Configuration is via the web interface on port `7210`, which can be access via a shortcut installed to the PS5's Media tab, or from any device on the same LAN.
 
-Patches only work on a clean version of `PPSA01317` version `01.710.000`. It has only been tested on firmware 12.40, but should work on other firmwares.
+Patches only work on a clean version of `PPSA01316` version `01.710.000`. It has only been tested on firmware 12.40, but should work on other firmwares.
 
 ## Run
 

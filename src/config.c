@@ -396,11 +396,25 @@ int save_config(const char *root, const Config *c)
 static int load_legacy_config(const char *root, Config *c)
 {
     char path[512], buf[512];
-    if (snprintf(path, sizeof(path), "%s/patches/xml_prospero/PPSA01317.xml", root) >= (int)sizeof(path))
-        return -1;
-    FILE *f = fopen(path, "rb");
+    FILE *f = NULL;
+    const char *legacy_ids[] = {"PPSA01316", "PPSA01317"};
+
+    for (size_t i = 0; i < sizeof(legacy_ids) / sizeof(legacy_ids[0]); i++)
+    {
+        if (snprintf(path, sizeof(path), "%s/patches/xml_prospero/%s.xml",
+                     root, legacy_ids[i]) >= (int)sizeof(path))
+            return -1;
+        f = fopen(path, "rb");
+        if (f)
+            break;
+
+        if (errno != ENOENT)
+            return -1;
+    }
+
     if (!f)
-        return errno == ENOENT ? 1 : -1;
+        return 1;
+
     int r = -1, has_race_info = 0, has_debug_environment = 0, has_live_hook = 0, has_opening_movie_skip = 0;
     Config loaded = {0};
     unsigned saved_mask = 0;
