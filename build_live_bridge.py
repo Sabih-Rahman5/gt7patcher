@@ -31,6 +31,13 @@ for name,required,limit in [('wheel_patch',['wheel_frame','wheel_runtime'],0x800
         section=struct.unpack_from('<IIQQQQIIQQ',obj,obj_offset+i*obj_stride)
         if section[1] not in (4,9) or not section[5]:
             continue
+        target_index=section[7]
+        if target_index>=obj_count:
+            raise AssertionError(f'{name}: invalid relocation target section')
+        target=struct.unpack_from('<IIQQQQIIQQ',obj,obj_offset+target_index*obj_stride)
+        if not (target[2]&0x2):
+            continue
+
         entry=24 if section[1]==4 else 16
         for j in range(section[5]//entry):
             kind=struct.unpack_from('<Q',obj,section[4]+j*entry+8)[0]&0xffffffff
